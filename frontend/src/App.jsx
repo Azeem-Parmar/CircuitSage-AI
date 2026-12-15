@@ -21,7 +21,9 @@ import {
   Play,
   CheckCircle2,
   Lightbulb,
-  Gauge
+  Gauge,
+  History,
+  Clock,
 } from 'lucide-react';
 
 import './App.css';
@@ -33,6 +35,12 @@ import LearningCenter from './components/LearningCenter';
 import ACCircuitAnalyzer from './ac-circuit/ACCircuitAnalyzer';
 import AdvancedACAnalyzer from './ac-circuit/AdvancedACAnalyzer';
 import ACSimulationStudio from './ac-circuit/ACSimulationStudio';
+import AnalysisHistory from './history/AnalysisHistory';
+
+import {
+  saveDCAnalysis,
+  getAnalysisHistory
+} from './history/analysisHistory';
 
 function App() {
   const [activeTab, setActiveTab] = useState('Overview');
@@ -47,6 +55,24 @@ function App() {
   const [error, setError] = useState('');
 
   const [, setCalculated] = useState(false);
+
+  // Recent analysis activity
+  const [recentActivity, setRecentActivity] = useState(
+    () => getAnalysisHistory().slice(0, 5)
+  );
+
+  const formatActivityDate = (date) => {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return 'Date unavailable';
+    }
+
+    return parsedDate.toLocaleString(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short'
+    });
+  };
 
   // Backend health monitoring
   useEffect(() => {
@@ -162,6 +188,24 @@ function App() {
 
       setResults(data);
       setCalculated(true);
+
+      // Save successful DC analysis to local history
+      try {
+        saveDCAnalysis(
+          {
+            voltage: voltageValue,
+            resistance: resistanceValue
+          },
+          data
+        );
+
+        setRecentActivity(getAnalysisHistory().slice(0, 5));
+      } catch (historyError) {
+        console.error(
+          'Unable to save analysis history:',
+          historyError
+        );
+      }
     } catch (err) {
       setError(
         err.message || 'Unable to connect to backend.'
@@ -181,7 +225,8 @@ function App() {
     { name: 'Circuit Builder', icon: CircuitBoard },
     { name: 'Components', icon: Cpu },
     { name: 'Waveform Studio', icon: Waves },
-    { name: 'Documentation', icon: BookOpen }
+    { name: 'Documentation', icon: BookOpen },
+    { name: 'Analysis History', icon: History }
   ];
 
   const openAnalyzer = () => {
@@ -191,6 +236,11 @@ function App() {
 
   const openACAnalyzer = () => {
     setActiveTab('AC Circuit Analyzer');
+    setMobileMenu(false);
+  };
+
+  const openHistory = () => {
+    setActiveTab('Analysis History');
     setMobileMenu(false);
   };
 
@@ -547,6 +597,126 @@ function App() {
                 />
               </button>
 
+              {/* ANALYSIS HISTORY CARD */}
+              <button
+                className="tool-card"
+                onClick={openHistory}
+              >
+                <div className="tool-icon blue">
+                  <History size={23} />
+                </div>
+
+                <div>
+                  <h3>Analysis History</h3>
+                  <p>
+                    Review previous DC circuit calculations
+                    and their results.
+                  </p>
+                </div>
+
+                <ArrowUpRight
+                  size={18}
+                  className="tool-arrow"
+                />
+              </button>
+
+            </section>
+
+            {/* RECENT ACTIVITY */}
+            <section className="section-heading lower-heading">
+              <div>
+                <h2>Recent Activity</h2>
+                <p>Your latest circuit analysis calculations.</p>
+              </div>
+
+              <button
+                className="secondary-button"
+                onClick={openHistory}
+              >
+                View all
+                <ArrowUpRight size={16} />
+              </button>
+            </section>
+
+            <section className="recent-activity-panel">
+              {recentActivity.length > 0 ? (
+                <div className="recent-activity-list">
+                  {recentActivity.map((record) => (
+                    <div
+                      className="recent-activity-item"
+                      key={record.id}
+                    >
+                      <div className="recent-activity-icon">
+                        <Activity size={20} />
+                      </div>
+
+                      <div className="recent-activity-info">
+                        <h3>{record.title}</h3>
+
+                        <span>
+                          <Clock size={13} />
+                          {formatActivityDate(record.createdAt)}
+                        </span>
+
+                        <p>
+                          {record.inputs.voltage} V
+                          <span>·</span>
+                          {record.inputs.resistance} Ω
+                        </p>
+                      </div>
+
+                      <div className="recent-activity-results">
+                        <div>
+                          <span>Current</span>
+                          <strong>
+                            {Number(
+                              record.results.current
+                            ).toFixed(4)} A
+                          </strong>
+                        </div>
+
+                        <div>
+                          <span>Power</span>
+                          <strong>
+                            {Number(
+                              record.results.power
+                            ).toFixed(4)} W
+                          </strong>
+                        </div>
+                      </div>
+
+                      <button
+                        className="recent-activity-action"
+                        title="View all analysis history"
+                        onClick={openHistory}
+                      >
+                        <ArrowUpRight size={18} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="recent-activity-empty">
+                  <div className="recent-activity-empty-icon">
+                    <History size={27} />
+                  </div>
+
+                  <h3>No recent activity</h3>
+
+                  <p>
+                    Your completed circuit calculations will
+                    appear here.
+                  </p>
+
+                  <button
+                    className="secondary-button"
+                    onClick={openAnalyzer}
+                  >
+                    Start your first analysis
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              )}
             </section>
 
             <section className="section-heading lower-heading">
@@ -805,6 +975,11 @@ function App() {
           <LearningCenter />
         )}
 
+        {/* ANALYSIS HISTORY */}
+        {activeTab === 'Analysis History' && (
+          <AnalysisHistory />
+        )}
+
         {/* OTHER WORKSPACE PAGES */}
         {activeTab !== 'Overview' &&
           activeTab !== 'Circuit Analyzer' &&
@@ -814,7 +989,8 @@ function App() {
           activeTab !== 'Components' &&
           activeTab !== 'Waveform Studio' &&
           activeTab !== 'Circuit Builder' &&
-          activeTab !== 'Documentation' && (
+          activeTab !== 'Documentation' &&
+          activeTab !== 'Analysis History' && (
             <div className="page-content placeholder-page">
               <div className="eyebrow">
                 CIRCUITSAGE AI / WORKSPACE
