@@ -13,7 +13,9 @@ import {
   Search,
   SlidersHorizontal,
   ArrowUpDown,
-  FileSearch
+  FileSearch,
+  Download,
+  FileSpreadsheet
 } from 'lucide-react';
 
 import {
@@ -21,6 +23,11 @@ import {
   deleteAnalysis,
   clearAnalysisHistory
 } from './analysisHistory';
+
+import {
+  exportHistoryCSV,
+  exportHistoryPDF
+} from './analysisExport';
 
 function AnalysisHistory() {
   const [records, setRecords] = useState(() => getAnalysisHistory());
@@ -51,7 +58,8 @@ function AnalysisHistory() {
           ...Object.values(record.inputs || {})
         ].join(' ').toLowerCase();
 
-        const matchesSearch = !query || searchableText.includes(query);
+        const matchesSearch =
+          !query || searchableText.includes(query);
 
         return matchesType && matchesSearch;
       })
@@ -88,11 +96,29 @@ function AnalysisHistory() {
     setSelectedRecord(null);
   };
 
+  const handleExportCSV = () => {
+    exportHistoryCSV(filteredRecords);
+  };
+
+  const handleExportPDF = () => {
+    const success = exportHistoryPDF(filteredRecords);
+
+    if (!success) {
+      window.alert(
+        'Unable to open the PDF report. Please allow pop-ups.'
+      );
+    }
+  };
+
   const formatDate = (date) => new Date(date).toLocaleString();
 
   const formatValue = (value, digits = 4) => {
     if (value === null || value === undefined) return 'N/A';
-    if (typeof value === 'number') return Number(value.toFixed(digits));
+
+    if (typeof value === 'number') {
+      return Number(value.toFixed(digits));
+    }
+
     return value;
   };
 
@@ -104,17 +130,39 @@ function AnalysisHistory() {
         <div>
           <div className="eyebrow">CIRCUITSAGE AI / WORKSPACE</div>
           <h1>Analysis History</h1>
-          <p>Review, search and manage your previous circuit calculations.</p>
+          <p>
+            Review, search and manage your previous circuit calculations.
+          </p>
         </div>
 
-        <button
-          className="secondary-button"
-          onClick={handleClear}
-          disabled={records.length === 0}
-        >
-          <Trash2 size={16} />
-          Clear History
-        </button>
+        <div className="history-header-actions">
+          <button
+            className="secondary-button"
+            onClick={handleExportCSV}
+            disabled={filteredRecords.length === 0}
+          >
+            <FileSpreadsheet size={16} />
+            Export CSV
+          </button>
+
+          <button
+            className="secondary-button"
+            onClick={handleExportPDF}
+            disabled={filteredRecords.length === 0}
+          >
+            <Download size={16} />
+            Export PDF
+          </button>
+
+          <button
+            className="secondary-button"
+            onClick={handleClear}
+            disabled={records.length === 0}
+          >
+            <Trash2 size={16} />
+            Clear History
+          </button>
+        </div>
       </div>
 
       <div className="history-statistics">
@@ -171,6 +219,7 @@ function AnalysisHistory() {
                 placeholder="Search by title, voltage, resistance..."
                 aria-label="Search analysis history"
               />
+
               {searchQuery && (
                 <button
                   type="button"
@@ -222,7 +271,9 @@ function AnalysisHistory() {
                 <FileSearch size={30} />
               </div>
               <h2>No matching analyses</h2>
-              <p>Try another search term or change the selected filter.</p>
+              <p>
+                Try another search term or change the selected filter.
+              </p>
               <button
                 className="secondary-button"
                 onClick={() => {
@@ -319,22 +370,30 @@ function AnalysisHistory() {
 
                       <div>
                         <span>Resistance</span>
-                        <strong>{selectedRecord.inputs.resistance} Ω</strong>
+                        <strong>
+                          {selectedRecord.inputs.resistance} Ω
+                        </strong>
                       </div>
 
                       {isAC && (
                         <>
                           <div>
                             <span>Frequency</span>
-                            <strong>{selectedRecord.inputs.frequency} Hz</strong>
+                            <strong>
+                              {selectedRecord.inputs.frequency} Hz
+                            </strong>
                           </div>
                           <div>
                             <span>Inductance</span>
-                            <strong>{selectedRecord.inputs.inductance} mH</strong>
+                            <strong>
+                              {selectedRecord.inputs.inductance} mH
+                            </strong>
                           </div>
                           <div>
                             <span>Capacitance</span>
-                            <strong>{selectedRecord.inputs.capacitance} µF</strong>
+                            <strong>
+                              {selectedRecord.inputs.capacitance} µF
+                            </strong>
                           </div>
                         </>
                       )}
@@ -347,62 +406,86 @@ function AnalysisHistory() {
                         <div>
                           <Zap size={18} />
                           <span>RMS Current</span>
-                          <strong>{formatValue(selectedRecord.results.current)} A</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.current)} A
+                          </strong>
                         </div>
                         <div>
                           <Gauge size={18} />
                           <span>Impedance</span>
-                          <strong>{formatValue(selectedRecord.results.impedance)} Ω</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.impedance)} Ω
+                          </strong>
                         </div>
                         <div>
                           <Activity size={18} />
                           <span>Inductive Reactance</span>
-                          <strong>{formatValue(selectedRecord.results.inductiveReactance)} Ω</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.inductiveReactance)} Ω
+                          </strong>
                         </div>
                         <div>
                           <Activity size={18} />
                           <span>Capacitive Reactance</span>
-                          <strong>{formatValue(selectedRecord.results.capacitiveReactance)} Ω</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.capacitiveReactance)} Ω
+                          </strong>
                         </div>
                         <div>
                           <Activity size={18} />
                           <span>Net Reactance</span>
-                          <strong>{formatValue(selectedRecord.results.netReactance)} Ω</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.netReactance)} Ω
+                          </strong>
                         </div>
                         <div>
                           <Gauge size={18} />
                           <span>Phase Angle</span>
-                          <strong>{formatValue(selectedRecord.results.phaseAngleDegrees)}°</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.phaseAngleDegrees)}°
+                          </strong>
                         </div>
                         <div>
                           <Gauge size={18} />
                           <span>Power Factor</span>
-                          <strong>{formatValue(selectedRecord.results.powerFactor)}</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.powerFactor)}
+                          </strong>
                         </div>
                         <div>
                           <Zap size={18} />
                           <span>Real Power</span>
-                          <strong>{formatValue(selectedRecord.results.realPower)} W</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.realPower)} W
+                          </strong>
                         </div>
                         <div>
                           <Zap size={18} />
                           <span>Apparent Power</span>
-                          <strong>{formatValue(selectedRecord.results.apparentPower)} VA</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.apparentPower)} VA
+                          </strong>
                         </div>
                         <div>
                           <Zap size={18} />
                           <span>Reactive Power</span>
-                          <strong>{formatValue(selectedRecord.results.reactivePower)} VAR</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.reactivePower)} VAR
+                          </strong>
                         </div>
                         <div>
                           <Activity size={18} />
                           <span>Resonant Frequency</span>
-                          <strong>{formatValue(selectedRecord.results.resonantFrequency)} Hz</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.resonantFrequency)} Hz
+                          </strong>
                         </div>
                         <div>
                           <Gauge size={18} />
                           <span>Circuit Type</span>
-                          <strong>{selectedRecord.results.circuitType || 'N/A'}</strong>
+                          <strong>
+                            {selectedRecord.results.circuitType || 'N/A'}
+                          </strong>
                         </div>
                       </div>
                     ) : (
@@ -410,12 +493,16 @@ function AnalysisHistory() {
                         <div>
                           <Zap size={18} />
                           <span>Current</span>
-                          <strong>{formatValue(selectedRecord.results.current)} A</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.current)} A
+                          </strong>
                         </div>
                         <div>
                           <Gauge size={18} />
                           <span>Power</span>
-                          <strong>{formatValue(selectedRecord.results.power)} W</strong>
+                          <strong>
+                            {formatValue(selectedRecord.results.power)} W
+                          </strong>
                         </div>
                       </div>
                     )}
