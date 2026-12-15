@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { analyzeSeriesRLC } from './acCircuitEngine';
+import { saveACAnalysis } from '../history/analysisHistory';
 
 function ACCircuitAnalyzer() {
   const [voltage, setVoltage] = useState('12');
@@ -48,6 +49,13 @@ function ACCircuitAnalyzer() {
       });
 
       setResults(calculatedResults);
+      saveACAnalysis({
+        voltage: Number(voltage),
+        frequency: Number(frequency),
+        resistance: Number(resistance),
+        inductance: Number(inductance),
+        capacitance: Number(capacitance)
+      }, calculatedResults);
     } catch (err) {
       setError(err.message || 'Unable to analyze the circuit.');
     }

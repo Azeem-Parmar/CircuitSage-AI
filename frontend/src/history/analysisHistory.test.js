@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   getAnalysisHistory,
   saveDCAnalysis,
+  saveACAnalysis,
   deleteAnalysis,
   clearAnalysisHistory
 } from './analysisHistory';
@@ -10,47 +11,89 @@ function createStorage() {
   const data = new Map();
 
   return {
-    getItem: key => data.get(key) ?? null,
-    setItem: (key, value) => data.set(key, value),
-    removeItem: key => data.delete(key)
+    getItem(key) {
+      return data.has(key) ? data.get(key) : null;
+    },
+    setItem(key, value) {
+      data.set(key, value);
+    },
+    removeItem(key) {
+      data.delete(key);
+    }
   };
 }
 
-describe('Analysis History', () => {
+describe('analysisHistory', () => {
   let storage;
 
   beforeEach(() => {
     storage = createStorage();
   });
 
-  it('returns an empty history initially', () => {
+  it('returns an empty array initially', () => {
     expect(getAnalysisHistory(storage)).toEqual([]);
   });
 
   it('saves and retrieves a DC analysis', () => {
-    const record = saveDCAnalysis(
-      { voltage: 12, resistance: 100 },
-      { current: 0.12, power: 1.44 },
-      storage
-    );
+    const inputs = { voltage: 12, resistance: 100 };
+    const results = { current: 0.12, power: 1.44 };
 
-    expect(getAnalysisHistory(storage)).toHaveLength(1);
-    expect(record.inputs.voltage).toBe(12);
-    expect(record.results.current).toBe(0.12);
+    const record = saveDCAnalysis(inputs, results, storage);
+
     expect(record.type).toBe('DC');
+    expect(record.inputs).toEqual(inputs);
+    expect(record.results).toEqual(results);
+    expect(getAnalysisHistory(storage)).toHaveLength(1);
   });
 
-  it('deletes a selected analysis', () => {
-    const record = saveDCAnalysis({}, {}, storage);
+  it('saves and retrieves an AC analysis', () => {
+    const inputs = {
+      voltage: 12,
+      frequency: 50,
+      resistance: 100,
+      inductance: 100,
+      capacitance: 100
+    };
+    const results = {
+      current: 0.05,
+      impedance: 240,
+      powerFactor: 0.42,
+      circuitType: 'Capacitive'
+    };
 
-    deleteAnalysis(record.id, storage);
+    const record = saveACAnalysis(inputs, results, storage);
 
-    expect(getAnalysisHistory(storage)).toHaveLength(0);
+    expect(record.type).toBe('AC');
+    expect(record.title).toBe('AC Series RLC Analysis');
+    expect(record.inputs).toEqual(inputs);
+    expect(record.results).toEqual(results);
+    expect(getAnalysisHistory(storage)).toHaveLength(1);
   });
 
-  it('clears the complete history', () => {
-    saveDCAnalysis({}, {}, storage);
-    saveDCAnalysis({}, {}, storage);
+  it('keeps DC and AC records together', () => {
+    saveDCAnalysis({ voltage: 12, resistance: 100 }, { current: 0.12 }, storage);
+    saveACAnalysis({ voltage: 12, frequency: 50 }, { impedance: 240 }, storage);
+
+    const history = getAnalysisHistory(storage);
+
+    expect(history).toHaveLength(2);
+    expect(history[0].type).toBe('AC');
+    expect(history[1].type).toBe('DC');
+  });
+
+  it('deletes a selected record', () => {
+    const first = saveDCAnalysis({ voltage: 12 }, { current: 0.12 }, storage);
+    saveACAnalysis({ voltage: 24 }, { current: 0.1 }, storage);
+
+    const updated = deleteAnalysis(first.id, storage);
+
+    expect(updated).toHaveLength(1);
+    expect(updated[0].type).toBe('AC');
+  });
+
+  it('clears all analysis history', () => {
+    saveDCAnalysis({ voltage: 12 }, { current: 0.12 }, storage);
+    saveACAnalysis({ voltage: 24 }, { current: 0.1 }, storage);
 
     clearAnalysisHistory(storage);
 
@@ -58,12 +101,15 @@ describe('Analysis History', () => {
   });
 
   it('keeps only the latest 50 records', () => {
-    for (let i = 0; i < 55; i += 1) {
-      saveDCAnalysis({ voltage: i }, {}, storage);
+    for (let i = 1; i <= 55; i += 1) {
+      saveDCAnalysis({ voltage: i }, { current: i }, storage);
     }
 
-    expect(getAnalysisHistory(storage)).toHaveLength(50);
-    expect(getAnalysisHistory(storage)[0].inputs.voltage).toBe(54);
+    const history = getAnalysisHistory(storage);
+
+    expect(history).toHaveLength(50);
+    expect(history[0].inputs.voltage).toBe(55);
+    expect(history[49].inputs.voltage).toBe(6);
   });
 
   it('handles corrupted stored data safely', () => {

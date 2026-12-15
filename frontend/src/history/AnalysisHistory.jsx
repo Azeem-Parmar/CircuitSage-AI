@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import {
   History,
@@ -21,8 +20,6 @@ import {
 function AnalysisHistory() {
   const [records, setRecords] = useState(() => getAnalysisHistory());
   const [selectedRecord, setSelectedRecord] = useState(null);
-
-
 
   const handleDelete = (id) => {
     const updated = deleteAnalysis(id);
@@ -47,23 +44,23 @@ function AnalysisHistory() {
     setSelectedRecord(null);
   };
 
-  const formatDate = (date) => {
-    return new Date(date).toLocaleString();
+  const formatDate = (date) => new Date(date).toLocaleString();
+
+  const formatValue = (value, digits = 4) => {
+    if (value === null || value === undefined) return 'N/A';
+    if (typeof value === 'number') return Number(value.toFixed(digits));
+    return value;
   };
+
+  const isAC = selectedRecord?.type === 'AC';
 
   return (
     <div className="page-content history-page">
       <div className="history-header">
         <div>
-          <div className="eyebrow">
-            CIRCUITSAGE AI / WORKSPACE
-          </div>
-
+          <div className="eyebrow">CIRCUITSAGE AI / WORKSPACE</div>
           <h1>Analysis History</h1>
-
-          <p>
-            Review and manage your previous circuit calculations.
-          </p>
+          <p>Review and manage your previous circuit calculations.</p>
         </div>
 
         <button
@@ -96,7 +93,7 @@ function AnalysisHistory() {
           <h2>No analysis history yet</h2>
 
           <p>
-            Your completed DC circuit calculations will appear here.
+            Your completed DC and AC circuit calculations will appear here.
           </p>
         </div>
       ) : (
@@ -108,9 +105,7 @@ function AnalysisHistory() {
               <div
                 key={record.id}
                 className={`history-record ${
-                  selectedRecord?.id === record.id
-                    ? 'selected'
-                    : ''
+                  selectedRecord?.id === record.id ? 'selected' : ''
                 }`}
               >
                 <div className="history-record-icon">
@@ -126,8 +121,9 @@ function AnalysisHistory() {
                   </span>
 
                   <small>
-                    {record.inputs.voltage} V ·{' '}
-                    {record.inputs.resistance} Ω
+                    {record.type === 'AC'
+                      ? `${record.inputs.voltage} V · ${record.inputs.frequency} Hz`
+                      : `${record.inputs.voltage} V · ${record.inputs.resistance} Ω`}
                   </small>
                 </div>
 
@@ -155,7 +151,9 @@ function AnalysisHistory() {
               <>
                 <div className="history-details-header">
                   <div>
-                    <span>ANALYSIS DETAILS</span>
+                    <span>
+                      {selectedRecord.type || 'DC'} ANALYSIS DETAILS
+                    </span>
                     <h2>{selectedRecord.title}</h2>
                   </div>
 
@@ -175,47 +173,135 @@ function AnalysisHistory() {
 
                 <div className="history-detail-grid">
                   <div>
-                    <span>Voltage</span>
-                    <strong>
-                      {selectedRecord.inputs.voltage} V
-                    </strong>
+                    <span>{isAC ? 'RMS Voltage' : 'Voltage'}</span>
+                    <strong>{selectedRecord.inputs.voltage} V</strong>
                   </div>
 
                   <div>
                     <span>Resistance</span>
-                    <strong>
-                      {selectedRecord.inputs.resistance} Ω
-                    </strong>
+                    <strong>{selectedRecord.inputs.resistance} Ω</strong>
                   </div>
+
+                  {isAC && (
+                    <>
+                      <div>
+                        <span>Frequency</span>
+                        <strong>{selectedRecord.inputs.frequency} Hz</strong>
+                      </div>
+
+                      <div>
+                        <span>Inductance</span>
+                        <strong>{selectedRecord.inputs.inductance} mH</strong>
+                      </div>
+
+                      <div>
+                        <span>Capacitance</span>
+                        <strong>{selectedRecord.inputs.capacitance} µF</strong>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 <h3>Calculated Results</h3>
 
-                <div className="history-result-grid">
-                  <div>
-                    <Zap size={18} />
-                    <span>Current</span>
-                    <strong>
-                      {selectedRecord.results.current} A
-                    </strong>
-                  </div>
+                {isAC ? (
+                  <div className="history-result-grid">
+                    <div>
+                      <Zap size={18} />
+                      <span>RMS Current</span>
+                      <strong>{formatValue(selectedRecord.results.current)} A</strong>
+                    </div>
 
-                  <div>
-                    <Gauge size={18} />
-                    <span>Power</span>
-                    <strong>
-                      {selectedRecord.results.power} W
-                    </strong>
+                    <div>
+                      <Gauge size={18} />
+                      <span>Impedance</span>
+                      <strong>{formatValue(selectedRecord.results.impedance)} Ω</strong>
+                    </div>
+
+                    <div>
+                      <Activity size={18} />
+                      <span>Inductive Reactance</span>
+                      <strong>{formatValue(selectedRecord.results.inductiveReactance)} Ω</strong>
+                    </div>
+
+                    <div>
+                      <Activity size={18} />
+                      <span>Capacitive Reactance</span>
+                      <strong>{formatValue(selectedRecord.results.capacitiveReactance)} Ω</strong>
+                    </div>
+
+                    <div>
+                      <Activity size={18} />
+                      <span>Net Reactance</span>
+                      <strong>{formatValue(selectedRecord.results.netReactance)} Ω</strong>
+                    </div>
+
+                    <div>
+                      <Gauge size={18} />
+                      <span>Phase Angle</span>
+                      <strong>{formatValue(selectedRecord.results.phaseAngleDegrees)}°</strong>
+                    </div>
+
+                    <div>
+                      <Gauge size={18} />
+                      <span>Power Factor</span>
+                      <strong>{formatValue(selectedRecord.results.powerFactor)}</strong>
+                    </div>
+
+                    <div>
+                      <Zap size={18} />
+                      <span>Real Power</span>
+                      <strong>{formatValue(selectedRecord.results.realPower)} W</strong>
+                    </div>
+
+                    <div>
+                      <Zap size={18} />
+                      <span>Apparent Power</span>
+                      <strong>{formatValue(selectedRecord.results.apparentPower)} VA</strong>
+                    </div>
+
+                    <div>
+                      <Zap size={18} />
+                      <span>Reactive Power</span>
+                      <strong>{formatValue(selectedRecord.results.reactivePower)} VAR</strong>
+                    </div>
+
+                    <div>
+                      <Activity size={18} />
+                      <span>Resonant Frequency</span>
+                      <strong>
+                        {formatValue(selectedRecord.results.resonantFrequency)} Hz
+                      </strong>
+                    </div>
+
+                    <div>
+                      <Gauge size={18} />
+                      <span>Circuit Type</span>
+                      <strong>{selectedRecord.results.circuitType || 'N/A'}</strong>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="history-result-grid">
+                    <div>
+                      <Zap size={18} />
+                      <span>Current</span>
+                      <strong>{formatValue(selectedRecord.results.current)} A</strong>
+                    </div>
+
+                    <div>
+                      <Gauge size={18} />
+                      <span>Power</span>
+                      <strong>{formatValue(selectedRecord.results.power)} W</strong>
+                    </div>
+                  </div>
+                )}
               </>
             ) : (
               <div className="history-details-empty">
                 <Eye size={28} />
                 <h3>Select an analysis</h3>
                 <p>
-                  Choose a saved calculation to inspect its inputs
-                  and results.
+                  Choose a saved calculation to inspect its inputs and results.
                 </p>
               </div>
             )}

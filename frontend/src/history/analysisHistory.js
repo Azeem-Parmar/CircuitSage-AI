@@ -10,22 +10,46 @@ export function getAnalysisHistory(storage = globalThis.localStorage) {
   }
 }
 
-export function saveDCAnalysis(inputs, results, storage = globalThis.localStorage) {
-  const record = {
+function createAnalysisRecord(type, title, inputs, results) {
+  return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-    type: 'DC',
-    title: 'DC Circuit Analysis',
+    type,
+    title,
     inputs: { ...inputs },
     results: { ...results },
     createdAt: new Date().toISOString()
   };
+}
 
+function saveAnalysisRecord(record, storage) {
   const history = getAnalysisHistory(storage);
   const updatedHistory = [record, ...history].slice(0, MAX_HISTORY);
 
   storage.setItem(STORAGE_KEY, JSON.stringify(updatedHistory));
 
   return record;
+}
+
+export function saveDCAnalysis(inputs, results, storage = globalThis.localStorage) {
+  const record = createAnalysisRecord(
+    'DC',
+    'DC Circuit Analysis',
+    inputs,
+    results
+  );
+
+  return saveAnalysisRecord(record, storage);
+}
+
+export function saveACAnalysis(inputs, results, storage = globalThis.localStorage) {
+  const record = createAnalysisRecord(
+    'AC',
+    'AC Series RLC Analysis',
+    inputs,
+    results
+  );
+
+  return saveAnalysisRecord(record, storage);
 }
 
 export function deleteAnalysis(id, storage = globalThis.localStorage) {
