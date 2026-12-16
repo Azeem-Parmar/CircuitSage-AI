@@ -13,6 +13,7 @@ import {
 
 import { analyzeCircuit } from '../circuit/circuitEngine';
 import { calculatePreviewResistance } from '../circuit/circuitPreview';
+import { validateResistors } from '../circuit/circuitValidation';
 import NodalAnalysisPanel from './NodalAnalysisPanel';
 import MeshAnalysisPanel from './MeshAnalysisPanel';
 import MixedAnalysisPanel from './MixedAnalysisPanel';
@@ -34,6 +35,25 @@ function CircuitBuilder() {
   const [error, setError] = useState('');
 
   const previewResistance = calculatePreviewResistance(resistors, connection);
+  const resistorValidation = validateResistors(resistors);
+
+  const isVoltageValid =
+    Number.isFinite(Number(voltage)) && Number(voltage) > 0;
+
+  const isConfigurationValid =
+    resistorValidation.isValid && isVoltageValid;
+
+  const circuitStatus = !isConfigurationValid
+    ? 'attention'
+    : results
+      ? 'analyzed'
+      : 'ready';
+
+  const circuitStatusLabel = {
+    attention: 'NEEDS ATTENTION',
+    analyzed: 'ANALYZED',
+    ready: 'READY',
+  }[circuitStatus];
 
   // Clear previous analysis whenever configuration changes.
   const clearAnalysis = () => {
@@ -58,6 +78,26 @@ function CircuitBuilder() {
         voltage: 24,
         connection: 'series',
         resistors: [220, 330, 470],
+      },
+      parallel_equal: {
+        voltage: 9,
+        connection: 'parallel',
+        resistors: [100, 100, 100],
+      },
+      parallel_four: {
+        voltage: 12,
+        connection: 'parallel',
+        resistors: [100, 150, 220, 330],
+      },
+      series_high_voltage: {
+        voltage: 48,
+        connection: 'series',
+        resistors: [1000, 2200, 3300],
+      },
+      series_low_voltage: {
+        voltage: 5,
+        connection: 'series',
+        resistors: [47, 100, 220],
       },
     };
 
@@ -124,6 +164,16 @@ function CircuitBuilder() {
 
   // Analyze the configured basic circuit.
   const handleAnalyze = () => {
+    if (!isConfigurationValid) {
+      setResults(null);
+      setError(
+        !isVoltageValid
+          ? 'Supply voltage must be greater than 0 V.'
+          : resistorValidation.message
+      );
+      return;
+    }
+
     try {
       const analysis = analyzeCircuit({
         voltage: Number(voltage),
@@ -229,8 +279,9 @@ function CircuitBuilder() {
               </p>
             </div>
 
-            <span className="circuit-builder-status">
-              <span /> READY
+            <span className={`circuit-builder-status ${circuitStatus}`}>
+              <span />
+              {circuitStatusLabel}
             </span>
           </div>
 
@@ -267,6 +318,22 @@ function CircuitBuilder() {
 
                 <option value="series_three">
                   Series Circuit — 3 Resistors
+                </option>
+
+                <option value="parallel_equal">
+                  Equal Resistors — Parallel Network
+                </option>
+
+                <option value="parallel_four">
+                  Four Branch — Parallel Network
+                </option>
+
+                <option value="series_high_voltage">
+                  High Voltage — Series Network
+                </option>
+
+                <option value="series_low_voltage">
+                  Low Voltage — Series Network
                 </option>
               </select>
 
@@ -344,16 +411,76 @@ function CircuitBuilder() {
                   <div className="circuit-resistor-input">
                     <label>{resistor.name}</label>
 
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={resistor.resistance}
-                      onChange={(event) =>
-                        updateResistor(resistor.id, event.target.value)
-                      }
-                      placeholder="Resistance in ohms"
-                    />
+                    <div className="circuit-resistor-editor">
+                      <button
+                        type="button"
+                        className="circuit-value-adjust"
+                        onClick={() =>
+                          updateResistor(
+                            resistor.id,
+                            Math.max(0, Number(resistor.resistance || 0) - 10)
+                          )
+                        }
+                        aria-label={`Decrease ${resistor.name} resistance`}
+                      >
+                        −
+                      </button>
+
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        className={
+                          resistorValidation.errors[resistor.id]
+                            ? 'invalid'
+                            : ''
+                        }
+                        aria-invalid={Boolean(
+                          resistorValidation.errors[resistor.id]
+                        )}
+                        value={resistor.resistance}
+                        onChange={(event) =>
+                          updateResistor(resistor.id, event.target.value)
+                        }
+                        placeholder="Resistance in ohms"
+                      />
+
+                      <button
+                        type="button"
+                        className="circuit-value-adjust"
+                        onClick={() =>
+                          updateResistor(
+                            resistor.id,
+                            Number(resistor.resistance || 0) + 10
+                          )
+                        }
+                        aria-label={`Increase ${resistor.name} resistance`}
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <div className="circuit-resistor-presets">
+                      {[10, 100, 220, 330, 1000, 10000].map((value) => (
+                        <button
+                          type="button"
+                          key={value}
+                          className={
+                            Number(resistor.resistance) === value
+                              ? 'active'
+                              : ''
+                          }
+                          onClick={() => updateResistor(resistor.id, value)}
+                        >
+                          {value >= 1000 ? `${value / 1000}kΩ` : `${value}Ω`}
+                        </button>
+                      ))}
+                    </div>
+                    {resistorValidation.errors[resistor.id] && (
+                      <small className="circuit-field-error">
+                        {resistorValidation.errors[resistor.id]}
+                      </small>
+                    )}
                   </div>
 
                   <span className="circuit-ohm-label">Ω</span>
@@ -367,6 +494,12 @@ function CircuitBuilder() {
                   </button>
                 </div>
               ))}
+
+              {!resistorValidation.isValid && (
+                <div className="circuit-validation-message" role="status">
+                  {resistorValidation.message}
+                </div>
+              )}
 
               <div className="circuit-preview-card">
                 <div className="circuit-preview-header">
@@ -405,6 +538,7 @@ function CircuitBuilder() {
                 <button
                   className="circuit-analyze-button"
                   onClick={handleAnalyze}
+                  disabled={!isConfigurationValid}
                 >
                   <Play size={16} />
                   Analyze Circuit

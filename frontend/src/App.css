@@ -3626,3 +3626,169 @@ h1 span { color: #70b5ff; }
     gap: 12px;
   }
 }
+
+/* ===== DAY 24: SMART RESISTOR VALIDATION ===== */
+
+.circuit-resistor-input input.invalid {
+  border-color: #e36b79;
+  background: #281b28;
+}
+
+.circuit-resistor-input input.invalid:focus {
+  border-color: #ff8795;
+}
+
+.circuit-field-error {
+  display: block;
+  margin-top: 6px;
+  color: #ff9eaa;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.circuit-validation-message {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border: 1px solid #70404a;
+  border-radius: 8px;
+  background: #321e29;
+  color: #ff9eaa;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.circuit-analyze-button:disabled {
+  border-color: #354963;
+  background: #26364a;
+  color: #8494aa;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.circuit-analyze-button:disabled:hover {
+  background: #26364a;
+}
+
+/* ===== DAY 24: INTERACTIVE RESISTOR EDITOR ===== */
+
+.circuit-resistor-editor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.circuit-resistor-editor input {
+  flex: 1;
+  min-width: 0;
+}
+
+.circuit-value-adjust {
+  width: 32px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid #354963;
+  border-radius: 7px;
+  background: #19283d;
+  color: #82c2ff;
+  font-size: 18px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.circuit-value-adjust:hover {
+  border-color: #60adff;
+  background: #24466d;
+}
+
+.circuit-resistor-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.circuit-resistor-presets button {
+  padding: 5px 8px;
+  border: 1px solid #293d57;
+  border-radius: 5px;
+  background: #111f33;
+  color: #91a8c5;
+  font-size: 9px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.circuit-resistor-presets button:hover,
+.circuit-resistor-presets button.active {
+  border-color: #3985d3;
+  background: #18365a;
+  color: #82c2ff;
+}
+
+
+/* ===== DAY 24: DYNAMIC CIRCUIT CONFIGURATION STATUS ===== */
+
+.circuit-builder-status {
+  transition: color 0.2s ease;
+}
+
+.circuit-builder-status.ready {
+  color: #55d9a5;
+}
+
+.circuit-builder-status.ready span {
+  background: #39d99b;
+}
+
+.circuit-builder-status.analyzed {
+  color: #82c2ff;
+}
+
+.circuit-builder-status.analyzed span {
+  background: #60adff;
+}
+
+.circuit-builder-status.attention {
+  color: #ff9eaa;
+}
+
+.circuit-builder-status.attention span {
+  background: #e36b79;
+}
+
+
+/* ===== DAY 24: INTERACTIVE SCHEMATIC SELECTION ===== */
+
+.circuit-schematic-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.circuit-schematic [role="button"]:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 5px #55d9a5);
+}
+
+.circuit-schematic [role="button"]:hover {
+  filter: drop-shadow(0 0 4px #60adff);
+}
+
+.circuit-selected-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid #347a68;
+  border-radius: 8px;
+  background: #102a2a;
+  color: #a8e9d1;
+  font-size: 11px;
+}
+
+.circuit-selected-info strong {
+  color: #55d9a5;
+  font-size: 12px;
+}

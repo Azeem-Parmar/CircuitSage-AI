@@ -1,5 +1,5 @@
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 function CircuitSchematic({
   voltage = 12,
@@ -8,8 +8,16 @@ function CircuitSchematic({
   results = null,
 }) {
   const markerId = useId().replace(/:/g, '');
+  const [selectedResistorId, setSelectedResistorId] = useState(null);
+
+  const handleResistorSelect = (id) => {
+    setSelectedResistorId(id);
+  };
   const validResistors = Array.isArray(resistors) ? resistors : [];
   const count = validResistors.length;
+  const selectedResistor = validResistors.find(
+    (resistor) => resistor.id === selectedResistorId
+  );
 
   const hasResults =
     results &&
@@ -78,14 +86,29 @@ function CircuitSchematic({
     index,
   }) => {
     const name = result?.name || resistor.name || `R${index + 1}`;
+    const isSelected = selectedResistorId === resistor.id;
 
     return (
-      <g key={resistor.id ?? name ?? index}>
+      <g
+        key={resistor.id ?? name ?? index}
+        role="button"
+        tabIndex={0}
+        aria-pressed={isSelected}
+        aria-label={`Select ${name}, ${resistor.resistance} ohms`}
+        onClick={() => handleResistorSelect(resistor.id)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            handleResistorSelect(resistor.id);
+          }
+        }}
+        style={{ cursor: 'pointer' }}
+      >
         <path
           d={`M${x} ${y}
               l8 -10 l10 20 l10 -20 l10 20 l10 -20 l7 10`}
           fill="none"
-          stroke="#e9b96d"
+          stroke={isSelected ? '#55d9a5' : '#e9b96d'}
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -321,14 +344,29 @@ function CircuitSchematic({
           const y = branchPositions[index];
           const result = analyzedResistors[index];
           const name = result?.name || resistor.name || `R${index + 1}`;
+          const isSelected = selectedResistorId === resistor.id;
 
           return (
-            <g key={resistor.id ?? name ?? index}>
+            <g
+              key={resistor.id ?? name ?? index}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isSelected}
+              aria-label={`Select ${name}, ${resistor.resistance} ohms`}
+              onClick={() => handleResistorSelect(resistor.id)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  handleResistorSelect(resistor.id);
+                }
+              }}
+              style={{ cursor: 'pointer' }}
+            >
               <path
                 d={`M${resistorX} ${y}
                     l8 -10 l10 20 l10 -20 l10 20 l10 -20 l7 10`}
                 fill="none"
-                stroke="#e9b96d"
+                stroke={isSelected ? '#55d9a5' : '#e9b96d'}
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -411,7 +449,20 @@ function CircuitSchematic({
     );
   }
 
-  return connection === 'parallel' ? renderParallel() : renderSeries();
+  return (
+    <div className="circuit-schematic-container">
+      {connection === 'parallel' ? renderParallel() : renderSeries()}
+
+      {selectedResistor && (
+        <div className="circuit-selected-info">
+          <strong>{selectedResistor.name}</strong>
+          <span>
+            Selected component: {Number(selectedResistor.resistance).toFixed(2)} Ω
+          </span>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default CircuitSchematic;
