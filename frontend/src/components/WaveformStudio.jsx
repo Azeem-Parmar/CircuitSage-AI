@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 
 import { generateWaveform } from '../waveform/waveformEngine';
+import { calculateWaveformMetrics } from '../waveform/waveformMetrics';
 
 const waveformTypes = [
   { id: 'sine', label: 'Sine Wave' },
@@ -37,6 +38,13 @@ function WaveformStudio() {
       return [];
     }
   }, [type, amplitude, frequency, phase, offset, cycles]);
+
+  const metrics = useMemo(() => calculateWaveformMetrics({
+    type,
+    amplitude,
+    frequency,
+    offset
+  }), [type, amplitude, frequency, offset]);
 
   const graph = {
     width: 900,
@@ -339,8 +347,28 @@ function WaveformStudio() {
           </div>
 
           <div className="waveform-metric">
-            <span>Peak amplitude</span>
-            <strong>{amplitude.toFixed(2)} V</strong>
+            <span>Maximum voltage</span>
+            <strong>{metrics.maxVoltage.toFixed(2)} V</strong>
+          </div>
+
+          <div className="waveform-metric">
+            <span>Minimum voltage</span>
+            <strong>{metrics.minVoltage.toFixed(2)} V</strong>
+          </div>
+
+          <div className="waveform-metric">
+            <span>Peak-to-peak voltage</span>
+            <strong>{metrics.peakToPeakVoltage.toFixed(2)} V</strong>
+          </div>
+
+          <div className="waveform-metric">
+            <span>RMS voltage</span>
+            <strong>{metrics.rmsVoltage.toFixed(3)} V</strong>
+          </div>
+
+          <div className="waveform-metric">
+            <span>Average voltage</span>
+            <strong>{metrics.averageVoltage.toFixed(2)} V</strong>
           </div>
 
           <div className="waveform-metric">
@@ -349,8 +377,13 @@ function WaveformStudio() {
           </div>
 
           <div className="waveform-metric">
+            <span>Angular frequency</span>
+            <strong>{metrics.angularFrequency.toFixed(2)} rad/s</strong>
+          </div>
+
+          <div className="waveform-metric">
             <span>Time period</span>
-            <strong>{(1 / frequency * 1000).toFixed(3)} ms</strong>
+            <strong>{(metrics.period * 1000).toFixed(3)} ms</strong>
           </div>
 
           <div className="waveform-metric">
