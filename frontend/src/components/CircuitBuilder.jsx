@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { analyzeCircuit } from '../circuit/circuitEngine';
+import { calculatePreviewResistance } from '../circuit/circuitPreview';
 import NodalAnalysisPanel from './NodalAnalysisPanel';
 import MeshAnalysisPanel from './MeshAnalysisPanel';
 import MixedAnalysisPanel from './MixedAnalysisPanel';
@@ -31,6 +32,8 @@ function CircuitBuilder() {
 
   const [results, setResults] = useState(null);
   const [error, setError] = useState('');
+
+  const previewResistance = calculatePreviewResistance(resistors, connection);
 
   // Clear previous analysis whenever configuration changes.
   const clearAnalysis = () => {
@@ -364,6 +367,39 @@ function CircuitBuilder() {
                   </button>
                 </div>
               ))}
+
+              <div className="circuit-preview-card">
+                <div className="circuit-preview-header">
+                  <Activity size={17} />
+                  <span>Live Circuit Summary</span>
+                </div>
+
+                <div className="circuit-preview-stats">
+                  <div>
+                    <span>Total Components</span>
+                    <strong>{resistors.length}</strong>
+                  </div>
+
+                  <div>
+                    <span>Connection</span>
+                    <strong>{connection === 'series' ? 'Series' : 'Parallel'}</strong>
+                  </div>
+
+                  <div>
+                    <span>Equivalent Resistance</span>
+                    <strong>
+                      {previewResistance !== null
+                        ? `${previewResistance.toFixed(2)} Ω`
+                        : 'Enter valid values'}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Supply Voltage</span>
+                    <strong>{Number(voltage) > 0 ? `${voltage} V` : 'Invalid'}</strong>
+                  </div>
+                </div>
+              </div>
 
               <div className="circuit-action-buttons">
                 <button

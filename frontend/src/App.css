@@ -3573,3 +3573,56 @@ h1 span { color: #70b5ff; }
     flex-basis: 100%;
   }
 }
+
+/* ===== DAY 23: LIVE CIRCUIT SUMMARY ===== */
+
+.circuit-preview-card {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: 14px;
+  background: rgba(99, 102, 241, 0.045);
+}
+
+.circuit-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+  color: var(--accent-color, #818cf8);
+  font-weight: 650;
+}
+
+.circuit-preview-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.circuit-preview-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.circuit-preview-stats span {
+  color: var(--text-secondary, #94a3b8);
+  font-size: 12px;
+}
+
+.circuit-preview-stats strong {
+  color: var(--text-primary, #f1f5f9);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 500px) {
+  .circuit-preview-card {
+    padding: 14px;
+  }
+
+  .circuit-preview-stats {
+    gap: 12px;
+  }
+}
