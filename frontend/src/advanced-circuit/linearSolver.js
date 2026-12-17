@@ -1,4 +1,6 @@
 
+import { calculateLinearSystemResidual } from './linearSystemDiagnostics.js';
+
 /**
  * CircuitSage AI - Linear Equation Solver
  *
@@ -9,7 +11,7 @@
 export function solveLinearSystem(
   matrix,
   vector,
-  { relativeTolerance = 1e-12 } = {}
+  { relativeTolerance = 1e-12, residualTolerance = 1e-10 } = {}
 ) {
   if (!Array.isArray(matrix) || !Array.isArray(vector)) {
     throw new Error('Matrix and vector must be arrays.');
@@ -26,6 +28,13 @@ export function solveLinearSystem(
     relativeTolerance <= 0
   ) {
     throw new Error('Relative tolerance must be positive and finite.');
+  }
+
+  if (
+    !Number.isFinite(residualTolerance) ||
+    residualTolerance <= 0
+  ) {
+    throw new Error('Residual tolerance must be positive and finite.');
   }
 
   const A = matrix.map((row, index) => {
@@ -124,6 +133,18 @@ export function solveLinearSystem(
     if (!Number.isFinite(solution[row])) {
       throw new Error('Solution contains non-finite values.');
     }
+  }
+
+  const residual = calculateLinearSystemResidual(
+    matrix,
+    vector,
+    solution
+  );
+
+  if (residual.relativeResidual > residualTolerance) {
+    throw new Error(
+      'Solution failed residual validation.'
+    );
   }
 
   return solution;

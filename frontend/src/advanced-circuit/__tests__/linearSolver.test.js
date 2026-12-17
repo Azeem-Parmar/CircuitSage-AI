@@ -113,3 +113,53 @@ describe('Linear Solver - Gaussian Elimination', () => {
     ).toThrow('Relative tolerance must be positive and finite.');
   });
 });
+
+describe('Linear Solver - Residual Validation', () => {
+  it('rejects invalid residual tolerance', () => {
+    expect(() =>
+      solveLinearSystem(
+        [[1, 0], [0, 1]],
+        [1, 2],
+        { residualTolerance: 0 }
+      )
+    ).toThrow('Residual tolerance must be positive and finite.');
+  });
+
+  it('accepts an accurate solution with strict residual tolerance', () => {
+    const result = solveLinearSystem(
+      [[1, 0], [0, 1]],
+      [1, 2],
+      { residualTolerance: 1e-20 }
+    );
+
+    expect(result).toEqual([1, 2]);
+  });
+
+  it('does not mutate the original matrix or vector', () => {
+    const matrix = [[2, 1], [1, 3]];
+    const vector = [5, 6];
+
+    const originalMatrix = structuredClone(matrix);
+    const originalVector = [...vector];
+
+    solveLinearSystem(matrix, vector);
+
+    expect(matrix).toEqual(originalMatrix);
+    expect(vector).toEqual(originalVector);
+  });
+
+  it('solves a larger 3x3 system accurately', () => {
+    const result = solveLinearSystem(
+      [
+        [3, 2, -1],
+        [2, -2, 4],
+        [-1, 0.5, -1],
+      ],
+      [1, -2, 0]
+    );
+
+    expect(result[0]).toBeCloseTo(1);
+    expect(result[1]).toBeCloseTo(-2);
+    expect(result[2]).toBeCloseTo(-2);
+  });
+});
